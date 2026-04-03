@@ -1,0 +1,61 @@
+ (cd "$(git rev-parse --show-toplevel)" && git apply --3way <<'EOF' 
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..485361e6d3bfd4d5146328fc8e099402f0e8cad6
+--- /dev/null
++++ b/.github/workflows/build.yml
+@@ -0,0 +1,51 @@
++name: Build Windows Executable
++
++on:
++  push:
++    branches:
++      - '**'
++
++jobs:
++  build-windows:
++    name: Build app.exe on Windows
++    runs-on: windows-latest
++
++    steps:
++      - name: Checkout repository
++        uses: actions/checkout@v4
++
++      - name: Set up Python
++        uses: actions/setup-python@v5
++        with:
++          python-version: '3.11'
++
++      - name: Show Python and pip versions
++        run: |
++          python --version
++          pip --version
++
++      - name: Install dependencies
++        run: pip install -r requirements.txt
++
++      - name: Install PyInstaller
++        run: pip install pyinstaller
++
++      - name: Build executable with PyInstaller
++        run: pyinstaller --onefile main_launcher.py
++
++      - name: Verify build output exists
++        shell: pwsh
++        run: |
++          if (-Not (Test-Path "dist/app.exe")) {
++            Write-Error "Build failed: dist/app.exe was not generated."
++            exit 1
++          }
++          Write-Host "Build succeeded: dist/app.exe generated."
++
++      - name: Upload build artifact
++        uses: actions/upload-artifact@v4
++        with:
++          name: app-build
++          path: dist/
++          if-no-files-found: error
++          retention-days: 7
+ 
+EOF
+)
